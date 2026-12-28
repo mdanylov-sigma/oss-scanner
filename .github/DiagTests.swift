@@ -24,12 +24,14 @@ final class DiagTests: XCTestCase {
             ("wrong encoding", "<?xml version=\"1.0\" encoding=\"UTF-16\"?><VAST version=\"3.0\">\(ad)</VAST>"),
             ("unknown encoding", "<?xml version=\"1.0\" encoding=\"nope\"?><VAST version=\"3.0\">\(ad)</VAST>"),
             ("byte-order mark", "\u{FEFF}<VAST version=\"3.0\">\(ad)</VAST>"),
+            ("undeclared prefix, then truncated", "<VAST version=\"3.0\"><x:Ext/><Ad id=\"1\"><InLine>"),
+            ("mismatched, then undeclared prefix", "<VAST version=\"3.0\"><Ad id=\"1\"></Bd><x:Ext/></Ad></VAST>"),
             ("empty", ""), ("short", "<a>"),
         ]
         for (name, text) in docs {
             let response = VastParser().parseAdsResponse(Data(text.utf8))
             let raw = XMLParser(data: Data(text.utf8)); let ok = raw.parse()
-            print("DIAG \(name): sdk=\(response.map { "ads \($0.vastAbstractAds.count)" } ?? "nil") parse=\(ok) error=\(raw.parserError.map { "\(($0 as NSError).code)" } ?? "nil")")
+            print("DIAG \(name): sdk=\(response.map { "ads \($0.vastAbstractAds.count)" } ?? "nil")\nRAW \(name): parse=\(ok) error=\(raw.parserError.map { "\(($0 as NSError).code)" } ?? "nil")")
         }
     }
 }

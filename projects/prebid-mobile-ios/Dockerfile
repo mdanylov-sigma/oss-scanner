@@ -31,6 +31,9 @@ import Foundation
 #if canImport(CoreGraphics)
 import CoreGraphics
 #endif
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 final class UIDevice {}
 
@@ -48,6 +51,15 @@ public class UserAgentService: NSObject {
 func CFBooleanGetTypeID() -> Bool { true }
 func CFGetTypeID(_ number: NSNumber) -> Bool { ["c", "B"].contains(String(cString: number.objCType)) }
 #endif
+
+extension XMLParser {
+    /// Whether Apple's parser would have given up. Linux can return true from `parse()` after a fatal error. It also
+    /// reports namespace problems (libxml2 codes 99, 100 and 200-205), which Apple's parser accepts.
+    var stoppedOnError: Bool {
+        guard let code = (parserError as NSError?)?.code else { return false }
+        return ![99, 100].contains(code) && !(200...205).contains(code)
+    }
+}
 SWIFT
 COPY <<'SWIFT' Tests/PrebidMobileTests/TestSupport.swift
 // The parts of PrebidMobileTests/RenderingTests/Utilities that the portable tests use, without UIKit.
@@ -132,7 +144,8 @@ adapt "$PKG/Sources/PrebidMobile/SDK" \
 
 # After a fatal XML error, Apple's XMLParser never reports the end of the document, but the Linux one does. VastParser
 # takes that report as success, so without this edit a malformed document would parse on Linux and not on iOS.
-sed -i.bak 's/^        xmlParser\.parse()$/        if !xmlParser.parse() || xmlParser.parserError != nil { parseSuccessful = false }/' \
+# stoppedOnError is in Shims.swift.
+sed -i.bak 's/^        xmlParser\.parse()$/        if !xmlParser.parse() || xmlParser.stoppedOnError { parseSuccessful = false }/' \
   "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
 grep -q 'if !xmlParser.parse()' "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
 
