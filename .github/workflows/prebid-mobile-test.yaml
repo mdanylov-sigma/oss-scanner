@@ -17,6 +17,7 @@ jobs:
           - project: prebid-mobile-ios
             offline: |
               echo '// changed' >> PrebidMobile/Swift/PrebidMobileRendering/AdTypes/MRAIDCommand.swift
+              cp /src/DiagTests.swift.ro /opt/prebid-portable/Tests/PrebidMobileTests/DiagTests.swift
               prebid-portable-test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (sha-pinned)
@@ -31,4 +32,4 @@ jobs:
         run: |
           image=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import check_build; print(check_build.image('built', '$PROJECT'))")
           docker image ls "$image"
-          docker run --rm --init --network none --cpus 2 --memory 8g -w /src "$image" bash -ec "$OFFLINE"
+          docker run --rm --init -v "$PWD/.github/DiagTests.swift:/src/DiagTests.swift.ro:ro" --network none --cpus 2 --memory 8g -w /src "$image" bash -ec "$OFFLINE"

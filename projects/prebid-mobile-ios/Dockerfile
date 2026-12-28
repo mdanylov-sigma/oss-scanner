@@ -132,7 +132,7 @@ adapt "$PKG/Sources/PrebidMobile/SDK" \
 
 # After a fatal XML error, Apple's XMLParser never reports the end of the document, but the Linux one does. VastParser
 # takes that report as success, so without this edit a malformed document would parse on Linux and not on iOS.
-sed -i.bak 's/^        xmlParser\.parse()$/        if !xmlParser.parse() { parseSuccessful = false }/' \
+sed -i.bak 's/^        xmlParser\.parse()$/        if !xmlParser.parse() || xmlParser.parserError != nil { parseSuccessful = false }/' \
   "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
 grep -q 'if !xmlParser.parse()' "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
 

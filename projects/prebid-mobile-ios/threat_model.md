@@ -6,12 +6,15 @@ in a WKWebView, VAST video, and native ads. It runs in the app's process, with t
 
 ## What this image can build
 
-The SDK needs UIKit and WebKit, so it builds as a whole only with Xcode on macOS. The image builds the platform-independent
-part on Linux, from the unchanged sources in `/src` apart from mechanical edits (Objective-C attributes and imports):
+The SDK needs UIKit and WebKit, so it builds as a whole only with Xcode on macOS. The image builds the
+platform-independent part on Linux:
 
 - the VAST parser and the wrapper loader (`AdTypes/Video/Vast/`);
 - the OpenRTB request and response models, and the JSON decoding under them (`Prebid/PBMCore/ORTB/`, `ORTB/`);
 - the MRAID command parser (`AdTypes/MRAIDCommand.swift`) and the `deeplink+` URL parser (`Utilities/DeepLinkPlus.swift`).
+
+These are the SDK's own source files. `prebid-portable-sync` copies them from `/src` with small edits that Linux needs:
+Objective-C attributes, casts and imports, and one line in `VastParser` that makes a malformed document fail, as on iOS.
 
 After a change in `/src`, `prebid-portable-test` copies the sources again and runs the SDK's own tests for them, offline.
 `prebid-portable-test --filter VastParserParityTests` runs one test class. The package is in `/opt/prebid-portable`; a
