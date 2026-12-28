@@ -29,7 +29,7 @@ final class DiagTests: XCTestCase {
         for (name, text) in docs {
             let response = VastParser().parseAdsResponse(Data(text.utf8))
             let raw = XMLParser(data: Data(text.utf8)); let ok = raw.parse()
-            print("DIAG \(name): sdk=\(response.map { "ads \($0.ads.count)" } ?? "nil") parse=\(ok) error=\(raw.parserError.map { "\(($0 as NSError).code)" } ?? "nil")")
+            print("DIAG \(name): sdk=\(response.map { "ads \($0.vastAbstractAds.count)" } ?? "nil") parse=\(ok) error=\(raw.parserError.map { "\(($0 as NSError).code)" } ?? "nil")")
         }
     }
 }
