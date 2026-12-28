@@ -1,0 +1,41 @@
+# Only for a test branch of this fork: builds the two Prebid Mobile images with tools/check, then uses them the way the
+# scan does, with no network and an agent's CPUs and memory.
+name: Prebid Mobile image test
+on:
+  push:
+    branches: [prebid-mobile-linux-test]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: prebid-mobile-android
+            offline: |
+              sed -i '0,/^public class/s//\/\/ changed\npublic class/' PrebidMobile/PrebidMobile-core/src/main/java/org/prebid/mobile/rendering/parser/AdResponseParserVast.java
+              ./gradlew --console=plain :PrebidMobile-core:testReleaseUnitTest --tests '*AdResponseParserVast*' --tests '*UrlResolutionTask*'
+          - project: prebid-mobile-ios
+            offline: |
+              echo '// changed' >> PrebidMobile/Swift/PrebidMobileRendering/AdTypes/MRAIDCommand.swift
+              prebid-portable-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (sha-pinned)
+        with:
+          persist-credentials: false
+      - run: python3 tools/validate.py
+      - run: python3 tools/check --no-shell ${{ matrix.project }} < /dev/null
+      - name: Use the image offline, after a source change
+        env:
+          PROJECT: ${{ matrix.project }}
+          OFFLINE: ${{ matrix.offline }}
+        run: |
+          image=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import check_build; print(check_build.image('built', '$PROJECT'))")
+          docker image ls "$image"
+          docker run --rm --init --network none --cpus 2 --memory 8g -w /src "$image" bash -ec "$OFFLINE"

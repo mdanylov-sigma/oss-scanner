@@ -1,0 +1,6 @@
+repo: https://github.com/prebid/prebid-mobile-android
+primary_contact: SECURITY_CONTACT_TO_CONFIRM@example.org
+homepage: https://prebid.org/
+output_format:
+  github_security_advisory:          # GitHub private vulnerability reporting
+    min_severity: low
