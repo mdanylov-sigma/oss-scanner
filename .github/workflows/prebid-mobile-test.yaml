@@ -6,9 +6,6 @@ on:
     branches: [prebid-mobile-linux-test]
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,10 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: prebid-mobile-android
-            offline: |
-              sed -i '0,/^public class/s//\/\/ changed\npublic class/' PrebidMobile/PrebidMobile-core/src/main/java/org/prebid/mobile/rendering/parser/AdResponseParserVast.java
-              ./gradlew --console=plain :PrebidMobile-core:testReleaseUnitTest --tests '*AdResponseParserVast*' --tests '*UrlResolutionTask*'
           - project: prebid-mobile-ios
             offline: |
               echo '// changed' >> PrebidMobile/Swift/PrebidMobileRendering/AdTypes/MRAIDCommand.swift

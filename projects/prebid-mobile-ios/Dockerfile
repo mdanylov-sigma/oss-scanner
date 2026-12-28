@@ -73,7 +73,8 @@ COPY --chmod=755 <<'BASH' /usr/local/bin/prebid-portable-sync
 #!/bin/bash
 # Copies the platform-independent SDK sources and their tests from /src into the SwiftPM package that builds on
 # Linux, and adapts them. Linux has no Objective-C runtime, so no @objc and no `as` between Swift and NS types, and
-# Foundation's XML and networking are separate modules.
+# Foundation's XML and networking are separate modules. isValidURL(), which none of these sources call, is left out:
+# it needs NSDataDetector.
 set -euo pipefail
 SRC="${PREBID_SRC:-/src}"
 PKG="${PREBID_PORTABLE:-/opt/prebid-portable}"
@@ -92,6 +93,7 @@ adapt() { # adapt <destination directory> <file>...
       -e 's/\(([A-Za-z]+) as NSString\)/NSString(string: \1)/g; s/= ([A-Za-z]+) as NSString$/= NSString(string: \1)/' \
       -e 's/\((\([^()]*\)) as NSString\)/NSString(string: \1)/g' \
       -e 's/\((NSString\([^()]*\)\.lowercased) as NSString\)/NSString(string: \1)/g' \
+      -e '/^    func isValidURL\(\)/,/^    }$/d; s/CGFloat\(truncating: ([A-Za-z]+)\)/CGFloat(\1.doubleValue)/' \
       -e 's/self as String/self.description/g; s/append\((.*) as NSNumber\)$/append(NSNumber(value: \1))/' \
       -e 's/^import UIKit$/import Foundation/' \
       -e 's/^import Foundation$/import Foundation\
