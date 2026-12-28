@@ -56,6 +56,12 @@ import XCTest
 
 typealias JsonDictionary = [String: Any]
 
+/// A number as Apple's Foundation prints it: a whole one without ".0".
+func appleText(_ number: NSNumber) -> String {
+    let text = "\(number)"
+    return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
+}
+
 final class UtilitiesForTesting {
     static let sampleFiles = (ProcessInfo.processInfo.environment["PREBID_SRC"] ?? "/src")
         + "/PrebidMobileTests/RenderingTests/SampleFiles"
@@ -124,6 +130,12 @@ adapt "$PKG/Sources/PrebidMobile/SDK" \
   "$SDK"/AdUnits/Parameters/Signals.swift "$SDK"/AdUnits/Parameters/SingleContainerInt.swift \
   "$SDK"/Logging/*.swift
 
+# After a fatal XML error, Apple's XMLParser never reports the end of the document, but the Linux one does. VastParser
+# takes that report as success, so without this edit a malformed document would parse on Linux and not on iOS.
+sed -i.bak 's/^        xmlParser\.parse()$/        if !xmlParser.parse() { parseSuccessful = false }/' \
+  "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
+grep -q 'if !xmlParser.parse()' "$PKG/Sources/PrebidMobile/SDK/VastParser.swift"
+
 adapt "$PKG/Tests/PrebidMobileTests/SDK" \
   "$TESTS"/Tests/VASTTests/VastParserParity{Cases,Expectations,Tests}.swift \
   "$TESTS"/Tests/VASTTests/VastModelDump.swift \
@@ -139,6 +151,14 @@ adapt "$PKG/Tests/PrebidMobileTests/SDK" \
   sed -n '/^class SkadnUtilities /,/^    @available/p' "$TESTS/Tests/SkadnParametersManagerTest.swift" | sed '$d'
   echo '}'
 } > "$PKG/Tests/PrebidMobileTests/SDK/SkadnUtilities.swift"
+
+# The tests compare numbers as text, and Linux writes some of them differently: 5.0 for 5, 0.099 for 0.099000000000000005.
+sed -i.bak -E 's/return "\\\(value\)"/return appleText(value)/; s/map \{ "\\\(\$0\)" \}/map(appleText)/' \
+  "$PKG/Tests/PrebidMobileTests/SDK/VastModelDump.swift"
+if [ "$(uname)" = Linux ]; then
+  sed -i.bak 's/0\.099000000000000005/0.099/g' "$PKG/Tests/PrebidMobileTests/SDK/PBMORTBTest.swift"
+fi
+rm -f "$PKG"/{Sources/PrebidMobile,Tests/PrebidMobileTests}/SDK/*.bak
 BASH
 COPY --chmod=755 <<'BASH' /usr/local/bin/prebid-portable-test
 #!/bin/bash
